@@ -458,11 +458,6 @@ document.getElementById('exportBtn').addEventListener('click', async ()=>{
     xlStatus.textContent = "Yuklab olishda xatolik yuz berdi.";
   }
 });
-    xlStatus.textContent = res.status==='saved' ? 'Excel fayl saqlandi.' : 'Fayl yuborildi.';
-  }catch(err){
-    xlStatus.textContent = "Yuklab olish bekor qilindi yoki xatolik yuz berdi.";
-  }
-});
 </script>
 </body>
 </html>
