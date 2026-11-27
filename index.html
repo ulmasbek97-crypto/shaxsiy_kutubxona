@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kutubxonam</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8C6A3F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<script src="xlsx.full.min.js"></script>
+<style>
+:root{
+  --paper:#F5F0E4; --paper2:#EDE6D3; --ink:#2A2620; --ink-soft:#6B6355;
+  --brass:#8C6A3F; --brass-dark:#6E5330; --line:#D8CFB8; --danger:#8B3A2E;
+  --ok:#3D5A3D;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#211E19; --paper2:#2A2620; --ink:#EDE6D3; --ink-soft:#B3A98F;
+    --brass:#C9A063; --brass-dark:#E0B87A; --line:#443E30; --danger:#D98274; --ok:#8FBF8F;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#211E19; --paper2:#2A2620; --ink:#EDE6D3; --ink-soft:#B3A98F;
+  --brass:#C9A063; --brass-dark:#E0B87A; --line:#443E30; --danger:#D98274; --ok:#8FBF8F;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}
+header{
+  position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:2px solid var(--brass);
+  padding:calc(14px + env(safe-area-inset-top,0px)) 20px 0 20px;
+}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:1.5rem;margin:0 0 12px 0;letter-spacing:.3px;}
+nav{display:flex;gap:2px;overflow-x:auto;}
+nav button{
+  background:transparent;border:none;border-bottom:3px solid transparent;color:var(--ink-soft);
+  padding:10px 16px;font-size:.95rem;cursor:pointer;white-space:nowrap;font-family:inherit;
+}
+nav button.active{color:var(--ink);border-bottom-color:var(--brass);font-weight:600;}
+.xlbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 14px 0;}
+.xlbar .hint{font-size:.8rem;color:var(--ink-soft);}
+main{max-width:920px;margin:0 auto;padding:20px 16px 60px 16px;}
+.view{display:none;}
+.view.active{display:block;}
+
+.card{
+  background:var(--paper2);border:1px solid var(--line);border-radius:4px;padding:20px;
+}
+.card h2{font-family:Georgia,serif;font-size:1.15rem;margin:0 0 4px 0;}
+.card .hint{color:var(--ink-soft);font-size:.85rem;margin:0 0 16px 0;}
+
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px;}
+@media (max-width:640px){.grid{grid-template-columns:1fr;}}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field.full{grid-column:1/-1;}
+label{font-size:.78rem;color:var(--ink-soft);}
+input,select,textarea{
+  font-family:inherit;font-size:.95rem;padding:8px 9px;border:1px solid var(--line);
+  border-radius:3px;background:var(--paper);color:var(--ink);width:100%;
+}
+textarea{resize:vertical;min-height:56px;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brass);outline-offset:0;}
+
+.rating{display:flex;gap:6px;}
+.rating button{
+  border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);border-radius:3px;
+  width:32px;height:32px;cursor:pointer;font-size:.9rem;
+}
+.rating button.on{background:var(--brass);color:var(--paper);border-color:var(--brass);}
+
+.actions-row{display:flex;gap:10px;margin-top:18px;}
+button.primary{
+  background:var(--brass);color:var(--paper);border:none;border-radius:3px;padding:10px 18px;
+  font-size:.95rem;cursor:pointer;font-family:inherit;font-weight:600;
+}
+button.secondary{
+  background:transparent;color:var(--ink-soft);border:1px solid var(--line);border-radius:3px;
+  padding:10px 16px;font-size:.9rem;cursor:pointer;font-family:inherit;
+}
+button.primary:active,button.secondary:active{transform:translateY(1px);}
+
+.toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.toolbar input{flex:1;min-width:160px;}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;}
+table{border-collapse:collapse;width:100%;min-width:760px;}
+th,td{text-align:left;padding:9px 10px;font-size:.88rem;border-bottom:1px solid var(--line);white-space:nowrap;}
+th{background:var(--paper2);color:var(--ink-soft);font-weight:600;position:sticky;top:0;}
+tbody tr:hover{background:var(--paper2);}
+td.title{white-space:normal;max-width:220px;}
+.tag{font-size:.75rem;padding:2px 7px;border-radius:10px;border:1px solid var(--line);color:var(--ink-soft);}
+.tag.done{color:var(--ok);border-color:var(--ok);}
+.tag.reading{color:var(--brass-dark);border-color:var(--brass);}
+.rowbtn{background:none;border:none;color:var(--brass-dark);cursor:pointer;font-size:.85rem;padding:2px 6px;font-family:inherit;}
+.rowbtn.del{color:var(--danger);}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;}
+.stat{background:var(--paper2);border:1px solid var(--line);border-radius:4px;padding:14px 16px;}
+.stat .num{font-family:Georgia,serif;font-size:1.6rem;}
+.stat .lbl{font-size:.78rem;color:var(--ink-soft);}
+
+.empty{color:var(--ink-soft);text-align:center;padding:40px 10px;}
+.status-msg{font-size:.85rem;color:var(--ink-soft);margin-top:10px;min-height:1.2em;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kutubxonam</h1>
+  <nav>
+    <button data-view="form" class="active">Yangi kitob</button>
+    <button data-view="list">Katalog</button>
+    <button data-view="stats">Statistika</button>
+  </nav>
+  <div class="xlbar">
+    <button type="button" class="secondary" id="importBtn">Excel'dan yuklash</button>
+    <input type="file" id="importFile" accept=".xlsx,.xls" style="display:none;">
+    <button type="button" class="secondary" id="exportBtn">Excel'ga saqlash</button>
+    <span class="hint" id="xlStatus">Ma'lumotlar shu brauzerda avtomatik saqlanadi.</span>
+  </div>
+</header>
+
+<main>
+
+  <section id="view-form" class="view active">
+    <div class="card">
+      <h2 id="formTitle">Kitobni ro'yxatga olish</h2>
+      <p class="hint">Barcha maydonlarni to'ldirish shart emas - faqat bilganlaringizni kiriting.</p>
+      <form id="bookForm">
+        <div class="grid">
+          <div class="field"><label>Kitob nomi *</label><input name="title" required></div>
+          <div class="field"><label>Muallif</label><input name="author"></div>
+
+          <div class="field"><label>Janr</label>
+            <select name="genre"><option value=""></option>
+              <option>Roman</option><option>Hikoya</option><option>She'riyat</option><option>Tarix</option>
+              <option>Falsafa</option><option>Diniy</option><option>Ilmiy-ommabop</option><option>Fantastika</option>
+              <option>Detektiv</option><option>Biografiya</option><option>Bolalar adabiyoti</option>
+              <option>Darslik/O'quv</option><option>Psixologiya</option><option>Biznes</option><option>Boshqa</option>
+            </select></div>
+          <div class="field"><label>Til</label>
+            <select name="lang"><option value=""></option><option>O'zbek</option><option>Rus</option><option>Ingliz</option><option>Boshqa</option></select></div>
+
+          <div class="field"><label>Nashriyot</label><input name="publisher"></div>
+          <div class="field"><label>Nashr yili</label><input name="year" type="number" inputmode="numeric"></div>
+
+          <div class="field"><label>Sahifalar soni</label><input name="pages" type="number" inputmode="numeric"></div>
+          <div class="field"><label>Muqova turi</label>
+            <select name="cover"><option value=""></option><option>Qattiq</option><option>Yumshoq</option><option>Elektron (PDF/EPUB)</option><option>Audio</option></select></div>
+
+          <div class="field"><label>Kitob formati</label>
+            <select name="format"><option value=""></option>
+              <option>60x84/16</option><option>60x90/16</option><option>70x90/16</option><option>70x100/16</option>
+              <option>84x108/32</option><option>A4</option><option>A5</option><option>Boshqa</option>
+            </select></div>
+          <div class="field"><label>ISBN</label><input name="isbn" placeholder="978-..."></div>
+
+          <div class="field"><label>UDK</label><input name="udk" placeholder="masalan: 84(5U)"></div>
+          <div class="field"><label>BBK / KBK</label><input name="bbk" placeholder="masalan: 84.5U"></div>
+
+          <div class="field"><label>Adadi (tiraji)</label><input name="tirage" type="number" inputmode="numeric"></div>
+          <div class="field"><label>Inventar raqami</label><input name="inv" placeholder="INV-0001"></div>
+
+          <div class="field"><label>Joylashuvi (javon)</label><input name="location" placeholder="1-javon, A qator"></div>
+          <div class="field"><label>Holati</label>
+            <select name="status"><option value=""></option><option>O'qilmagan</option><option>O'qilmoqda</option><option>O'qildi</option><option>Qayta o'qilmoqda</option></select></div>
+
+          <div class="field"><label>Qanday olindi</label>
+            <select name="acquired"><option value=""></option><option>Sotib olingan</option><option>Sovg'a qilingan</option><option>Qarzga olingan</option><option>Meros</option><option>Boshqa</option></select></div>
+          <div class="field"><label>Olingan sana</label><input name="acquiredDate" type="date"></div>
+
+          <div class="field"><label>Narxi (so'm)</label><input name="price" type="number" inputmode="numeric"></div>
+          <div class="field"><label>Baho</label>
+            <div class="rating" id="ratingPicker">
+              <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button>
+              <button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button>
+            </div>
+            <input type="hidden" name="rating">
+          </div>
+
+          <div class="field full"><label>Izoh</label><textarea name="note"></textarea></div>
+        </div>
+        <div class="actions-row">
+          <button type="submit" class="primary" id="saveBtn">Saqlash</button>
+          <button type="button" class="secondary" id="cancelBtn" style="display:none;">Bekor qilish</button>
+        </div>
+        <div class="status-msg" id="formStatus"></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-list" class="view">
+    <div class="toolbar">
+      <input id="search" placeholder="Nomi, muallif yoki inventar raqami bo'yicha qidirish...">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Nomi</th><th>Muallif</th><th>Janr</th><th>Yili</th><th>Holati</th><th>Narxi</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="emptyMsg" style="display:none;">Hali kitob qo'shilmagan. "Yangi kitob" bo'limidan boshlang.</div>
+  </section>
+
+  <section id="view-stats" class="view">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="card">
+      <h2>Janr bo'yicha</h2>
+      <div id="genreStats" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+let books = [];
+let editingId = null;
+const STORE_KEY = 'kutubxona_books_v1';
+const COLS = ['inv','title','author','genre','lang','publisher','year','pages','cover','format','isbn','udk','bbk','tirage','location','status','rating','acquired','acquiredDate','price','note'];
+const HEADERS = ["T/r","Inventar raqami","Kitob nomi","Muallif","Janr","Til","Nashriyot","Nashr yili","Sahifalar soni","Muqova turi","Kitob formati","ISBN","UDK","BBK","Adadi (tiraji)","Joylashuvi (javon)","Holati","Baho (1-5)","Qanday olindi","Olingan sana","Narxi (so'm)","Izoh"];
+
+function loadBooks(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    books = raw ? JSON.parse(raw) : [];
+  }catch(e){ books = []; }
+}
+function saveBooks(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(books)); }
+  catch(e){ document.getElementById('formStatus').textContent = "Saqlashda xatolik (brauzer xotirasi to'lgan bo'lishi mumkin)."; }
+}
+
+const views = document.querySelectorAll('.view');
+const navBtns = document.querySelectorAll('nav button');
+navBtns.forEach(b=>b.addEventListener('click',()=>{
+  navBtns.forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  views.forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+b.dataset.view).classList.add('active');
+  if(b.dataset.view==='stats') renderStats();
+}));
+
+const form = document.getElementById('bookForm');
+const ratingInput = form.querySelector('input[name=rating]');
+document.getElementById('ratingPicker').addEventListener('click',e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  const v = btn.dataset.v;
+  const already = ratingInput.value === v;
+  ratingInput.value = already ? '' : v;
+  [...btn.parentElement.children].forEach(c=>c.classList.toggle('on', !already && c.dataset.v<=v));
+});
+
+document.getElementById('cancelBtn').addEventListener('click', resetForm);
+
+function resetForm(){
+  form.reset();
+  ratingInput.value='';
+  [...document.querySelectorAll('#ratingPicker button')].forEach(b=>b.classList.remove('on'));
+  editingId = null;
+  document.getElementById('formTitle').textContent = "Kitobni ro'yxatga olish";
+  document.getElementById('saveBtn').textContent = 'Saqlash';
+  document.getElementById('cancelBtn').style.display='none';
+  document.getElementById('formStatus').textContent='';
+}
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const fd = new FormData(form);
+  const data = {};
+  for(const [k,v] of fd.entries()){
+    if(k==='year'||k==='pages'||k==='tirage'||k==='price'||k==='rating'){
+      data[k] = v===''? null : Number(v);
+    } else { data[k] = v; }
+  }
+  data.updatedAt = Date.now();
+  const statusEl = document.getElementById('formStatus');
+  if(editingId){
+    const idx = books.findIndex(b=>b.id===editingId);
+    if(idx>-1) books[idx] = {...books[idx], ...data};
+    statusEl.textContent = 'Yangilandi.';
+  } else {
+    data.id = 'b'+Date.now()+Math.random().toString(36).slice(2,7);
+    books.unshift(data);
+    statusEl.textContent = "Qo'shildi.";
+  }
+  saveBooks();
+  renderTable();
+  resetForm();
+});
+
+function fmtNum(n){ return n==null||n===''? '' : Number(n).toLocaleString('en-US').replace(/,/g,' '); }
+
+function renderTable(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const filtered = books.filter(b=>{
+    if(!q) return true;
+    return (b.title||'').toLowerCase().includes(q) || (b.author||'').toLowerCase().includes(q) || (b.inv||'').toLowerCase().includes(q);
+  });
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML='';
+  document.getElementById('emptyMsg').style.display = filtered.length? 'none':'block';
+  filtered.forEach(b=>{
+    const tr = document.createElement('tr');
+    const statusClass = b.status==="O'qildi"?'done':(b.status==="O'qilmoqda"?'reading':'');
+    tr.innerHTML = `
+      <td class="title">${esc(b.title||'')}</td>
+      <td>${esc(b.author||'')}</td>
+      <td>${esc(b.genre||'')}</td>
+      <td>${esc(b.year||'')}</td>
+      <td>${b.status? `<span class="tag ${statusClass}">${esc(b.status)}</span>`:''}</td>
+      <td>${fmtNum(b.price)}</td>
+      <td><button class="rowbtn" data-edit="${b.id}">Tahrirlash</button> <button class="rowbtn del" data-del="${b.id}">O'chirish</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+document.getElementById('tbody').addEventListener('click', e=>{
+  const editId = e.target.dataset.edit;
+  const delId = e.target.dataset.del;
+  if(editId){
+    const b = books.find(x=>x.id===editId);
+    if(!b) return;
+    editingId = editId;
+    Object.keys(b).forEach(k=>{
+      const el = form.elements[k];
+      if(el) el.value = b[k]==null? '' : b[k];
+    });
+    if(b.rating){
+      [...document.querySelectorAll('#ratingPicker button')].forEach(btn=>btn.classList.toggle('on', btn.dataset.v<=b.rating));
+    }
+    document.getElementById('formTitle').textContent = 'Kitobni tahrirlash';
+    document.getElementById('saveBtn').textContent = 'Yangilash';
+    document.getElementById('cancelBtn').style.display='inline-block';
+    navBtns.forEach(x=>x.classList.remove('active'));
+    document.querySelector('nav button[data-view=form]').classList.add('active');
+    views.forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-form').classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  if(delId){
+    if(confirm("Bu kitobni ro'yxatdan o'chirmoqchimisiz?")){
+      books = books.filter(b=>b.id!==delId);
+      saveBooks();
+      renderTable();
+    }
+  }
+});
+
+document.getElementById('search').addEventListener('input', renderTable);
+
+function renderStats(){
+  const total = books.length;
+  const read = books.filter(b=>b.status==="O'qildi").length;
+  const reading = books.filter(b=>b.status==="O'qilmoqda").length;
+  const unread = books.filter(b=>b.status==="O'qilmagan").length;
+  const totalPrice = books.reduce((s,b)=>s+(Number(b.price)||0),0);
+  const totalPages = books.reduce((s,b)=>s+(Number(b.pages)||0),0);
+  const rated = books.filter(b=>b.rating);
+  const avgRating = rated.length? (rated.reduce((s,b)=>s+Number(b.rating),0)/rated.length).toFixed(1) : '-';
+
+  const stats = [
+    ['Jami kitoblar', total], ["O'qilgan", read], ["O'qilmoqda", reading], ["O'qilmagan", unread],
+    ["O'rtacha baho", avgRating], ['Jami sahifalar', fmtNum(totalPages)], ['Jami qiymati (so\'m)', fmtNum(totalPrice)],
+  ];
+  document.getElementById('statsGrid').innerHTML = stats.map(([lbl,num])=>`
+    <div class="stat"><div class="num">${num}</div><div class="lbl">${esc(lbl)}</div></div>
+  `).join('');
+
+  const genres = {};
+  books.forEach(b=>{ if(b.genre){ genres[b.genre]=(genres[b.genre]||0)+1; } });
+  const entries = Object.entries(genres).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('genreStats').innerHTML = entries.length ? entries.map(([g,c])=>`
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);">
+      <span>${esc(g)}</span><span>${c}</span>
+    </div>
+  `).join('') : '<p class="hint">Hozircha janr bo\'yicha ma\'lumot yo\'q.</p>';
+}
+
+function init(){
+  loadBooks();
+  renderTable();
+}
+init();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+
+// ---- Excel import ----
+document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const xlStatus = document.getElementById('xlStatus');
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+      const sheetName = wb.SheetNames.includes('Katalog') ? 'Katalog' : wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {header:1, raw:true, defval:''});
+      if(!rows.length){ xlStatus.textContent = "Faylda ma'lumot topilmadi."; return; }
+      const header = rows[0].map(h=>String(h).trim());
+      const idxMap = HEADERS.map(h=>header.indexOf(h));
+      let added = 0;
+      for(let r=1;r<rows.length;r++){
+        const row = rows[r];
+        const titleIdx = idxMap[2];
+        const title = titleIdx>-1 ? String(row[titleIdx]||'').trim() : '';
+        if(!title || title.toLowerCase().includes('namuna')) continue;
+        const rec = {id:'b'+Date.now()+Math.random().toString(36).slice(2,7)+r};
+        COLS.forEach((col,i)=>{
+          const ci = idxMap[i+1]; // +1 skips T/r
+          rec[col] = ci>-1 ? row[ci] : '';
+        });
+        books.unshift(rec);
+        added++;
+      }
+      saveBooks();
+      renderTable();
+      xlStatus.textContent = `${added} ta yozuv import qilindi.`;
+    }catch(err){
+      xlStatus.textContent = "Faylni o'qishda xatolik. Fayl to'g'ri Excel formatida ekanini tekshiring.";
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+});
+
+// ---- Excel export ----
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const xlStatus = document.getElementById('xlStatus');
+  const aoa = [HEADERS];
+  books.forEach((b,i)=>{
+    aoa.push([i+1, ...COLS.map(c=>b[c]==null? '' : b[c])]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = HEADERS.map(()=>({wch:16}));
+  const wbOut = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wbOut, ws, 'Katalog');
+  const buf = XLSX.write(wbOut, {type:'array', bookType:'xlsx'});
+  const blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  try{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'Kutubxona_katalogi.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    xlStatus.textContent = 'Excel fayl yuklab olindi (Yuklamalar papkasida).';
+  }catch(err){
+    xlStatus.textContent = "Yuklab olishda xatolik yuz berdi.";
+  }
+});
+    xlStatus.textContent = res.status==='saved' ? 'Excel fayl saqlandi.' : 'Fayl yuborildi.';
+  }catch(err){
+    xlStatus.textContent = "Yuklab olish bekor qilindi yoki xatolik yuz berdi.";
+  }
+});
+</script>
+</body>
+</html>
